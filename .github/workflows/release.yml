@@ -1,0 +1,205 @@
+# release.yml by Daniele Lolli (UncleDan) feat. Claude AI - MameCommander
+# Derivato da release.yml di py-Launcher.
+#
+# Crea una release GitHub con lancio manuale (Actions → Release → Run workflow).
+# Regola:
+#   - titolo = primo titolo "# " del README (senza la versione finale, se c'è)
+#              + spazio + <prefisso><versione>      (es. "MameCommander v1.1")
+#   - tag    = <prefisso><versione>                  (es. v1.1)
+#   - testo  = README dalla prima riga non vuota dopo il titolo, fino alla fine
+#   - allegato = MameCommander_<versione>.zip con MameCommander.exe, LICENSE,
+#                README.md e MameCommander.ini.example (se c'è)
+#
+# La versione deve coincidere con APP_VERSION in MameCommander.py: così l'exe
+# e la release non possono avere versioni diverse.
+# Il ramo indicato viene compilato così com'è: si può creare la release di una
+# versione vecchia scegliendo il suo ramo (es. 1.1-branch). Se la compilazione
+# fallisce non viene creato nessun tag.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      versione:
+        description: "Versione, senza prefisso (es. 1.0, 1.1, 2.0b1)"
+        required: true
+        type: string
+      ramo:
+        description: "Ramo o commit da cui creare la release (es. 1.1-branch)"
+        required: false
+        default: "master"
+        type: string
+      readme:
+        description: "Percorso del README nel repository"
+        required: false
+        default: "README.md"
+        type: string
+      prefisso_tag:
+        description: "Prefisso del tag e del titolo"
+        required: false
+        default: "v"
+        type: string
+      prerelease:
+        description: "Segna come pre-release (automatico per aN, bN, RCN)"
+        required: false
+        default: false
+        type: boolean
+      bozza:
+        description: "Crea come bozza (non pubblicata)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest   # l'exe Windows (e windows-curses) si compila su Windows
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      VERSIONE: ${{ inputs.versione }}
+      RAMO: ${{ inputs.ramo }}
+      README_PATH: ${{ inputs.readme }}
+      PREFISSO: ${{ inputs.prefisso_tag }}
+      PRERELEASE: ${{ inputs.prerelease }}
+      BOZZA: ${{ inputs.bozza }}
+    steps:
+      - name: Checkout del ramo
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ramo }}
+          fetch-depth: 1
+
+      # 3.12 come il vecchio build.yml: windows-curses pubblica le wheel per
+      # Windows solo per le versioni di Python che supporta.
+      - name: Python 3.12 a 64 bit
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Titolo, tag e testo dal README
+        id: dati
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSIONE="$(printf '%s' "$VERSIONE" | tr -d '[:space:]')"
+          VERSIONE="${VERSIONE#"$PREFISSO"}"   # accetta anche "v1.0"
+          [ -n "$VERSIONE" ] || { echo "::error::Versione vuota"; exit 1; }
+          # X.Y[.Z[.W]] con eventuale suffisso aN, bN o RCN
+          [[ "$VERSIONE" =~ ^[0-9]+\.[0-9]+(\.[0-9]+){0,2}((a|b|RC)[0-9]+)?$ ]] \
+            || { echo "::error::Versione non conforme alla regola X.Y[.Z[.W]][aN|bN|RCN]: $VERSIONE"; exit 1; }
+          [[ "$VERSIONE" =~ (a|b|RC)[0-9]+$ ]] && PRERELEASE=true   # alpha, beta e RC sono sempre pre-release
+          [ -f "$README_PATH" ] || { echo "::error::README non trovato: $README_PATH (ramo $RAMO)"; exit 1; }
+
+          # la versione deve essere la stessa nel codice e nella release
+          V_PY="$(sed -n -E 's/^APP_VERSION = "([^"]*)".*/\1/p' MameCommander.py | tr -d '\r')"
+          [ "$V_PY" = "$VERSIONE" ] || { echo "::error::APP_VERSION in MameCommander.py è '$V_PY', non '$VERSIONE'"; exit 1; }
+
+          TAG="${PREFISSO}${VERSIONE}"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::Il tag $TAG esiste già"; exit 1
+          fi
+
+          # riga del primo titolo "# " (non "## ")
+          RIGA_TITOLO="$(grep -n -m1 -E '^# ' "$README_PATH" | cut -d: -f1 || true)"
+          [ -n "$RIGA_TITOLO" ] || { echo "::error::Nessun titolo '# ' in $README_PATH"; exit 1; }
+          TITOLO="$(sed -n "${RIGA_TITOLO}p" "$README_PATH" | sed -E 's/^# +//; s/\r$//; s/[[:space:]]+$//')"
+          TITOLO="${TITOLO% "$VERSIONE"}"   # "MameCommander 1.1" -> "MameCommander"
+          NOME="$TITOLO $TAG"
+
+          # testo: dalla prima riga non vuota dopo il titolo fino alla fine
+          NOTE_FILE="$RUNNER_TEMP/note-release.md"
+          tail -n +"$((RIGA_TITOLO + 1))" "$README_PATH" \
+            | awk 'BEGIN{p=0} { if (!p && $0 ~ /^[[:space:]\r]*$/) next; p=1; print }' > "$NOTE_FILE"
+
+          {
+            echo "versione=$VERSIONE"
+            echo "prerelease=$PRERELEASE"
+            echo "tag=$TAG"
+            echo "nome=$NOME"
+            echo "note=$NOTE_FILE"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Release da creare"
+            echo "- **Titolo:** $NOME"
+            echo "- **Tag:** $TAG"
+            echo "- **Ramo:** $RAMO ($(git rev-parse --short HEAD))"
+            echo "- **Testo:** $README_PATH dalla riga $(( RIGA_TITOLO + 1 )) in poi (prima riga non vuota)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Stessa compilazione di build\build.cmd (che non si può usare qui perché
+      # si ferma con "pause"). L'icona va passata con percorso assoluto:
+      # PyInstaller la cerca relativa alla cartella dello .spec (.pyi-work).
+      - name: Compilazione con PyInstaller
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          if ($LASTEXITCODE -ne 0) { throw "pip install fallito" }
+          pyinstaller --onefile --console `
+            --name MameCommander `
+            --icon "${{ github.workspace }}\MameCommander.ico" `
+            --workpath .pyi-work `
+            --specpath .pyi-work `
+            --distpath dist `
+            MameCommander.py
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller fallito" }
+          if (-not (Test-Path dist\MameCommander.exe)) { throw "dist\MameCommander.exe non creato" }
+
+      - name: Zip di release
+        id: zip
+        shell: bash
+        env:
+          VERSIONE: ${{ steps.dati.outputs.versione }}
+        run: |
+          set -euo pipefail
+          ZIP="dist/MameCommander_${VERSIONE}.zip"
+          python - "$ZIP" <<'PY'
+          import os, sys, zipfile
+          zip_path = sys.argv[1]
+          files = [("dist/MameCommander.exe", "MameCommander.exe"),
+                   ("LICENSE", "LICENSE"),
+                   ("README.md", "README.md"),
+                   ("MameCommander.ini.example", "MameCommander.ini.example")]
+          with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+              for src, name in files:
+                  if os.path.isfile(src):
+                      z.write(src, name)
+          PY
+          [ -f "$ZIP" ] || { echo "::error::Zip non creato"; exit 1; }
+          echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Contenuto di $(basename "$ZIP")"
+            echo '```'
+            python -c "import sys,zipfile; [print('%10d  %s' % (i.file_size, i.filename)) for i in zipfile.ZipFile(sys.argv[1]).infolist()]" "$ZIP"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Crea la release
+        shell: bash
+        env:
+          TAG: ${{ steps.dati.outputs.tag }}
+          NOME: ${{ steps.dati.outputs.nome }}
+          NOTE_FILE: ${{ steps.dati.outputs.note }}
+          PRERELEASE: ${{ steps.dati.outputs.prerelease }}
+          ZIP: ${{ steps.zip.outputs.zip }}
+        run: |
+          set -euo pipefail
+          OPZ=()
+          [ "$PRERELEASE" = "true" ] && OPZ+=(--prerelease)
+          [ "$BOZZA" = "true" ] && OPZ+=(--draft)
+          gh release create "$TAG" "$ZIP" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$(git rev-parse HEAD)" \
+            --title "$NOME" \
+            --notes-file "$NOTE_FILE" \
+            "${OPZ[@]}"
+          echo "- **Release:** $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
