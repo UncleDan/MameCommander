@@ -152,8 +152,8 @@ MAME_EXE = find_mame_exe()
 # quando i file stanno in posizioni non standard. Esempio completo nel file
 # MameCommander.ini.example incluso nel progetto.
 #
-# Nome volutamente diverso da X-MameCommander.ini, che appartiene a
-# X-Launcher di winPenPack e non c'entra con questa configurazione.
+# Nome volutamente diverso da py-MameCommander.ini, che appartiene al
+# launcher portatile (py-Launcher) e non c'entra con questa configurazione.
 
 CONFIG_PATH = os.path.join(APP_DIR, f"{APP_NAME}.ini")
 CONFIG_KEYS = ("engine", "retroarch", "core", "dat", "roms")
@@ -190,7 +190,7 @@ def _carica_config() -> Dict[str, str]:
 def _engine_da_riga_di_comando() -> Optional[str]:
     """Legge "-engine mame" o "-engine retroarch" dagli argomenti. Ha la
     precedenza sul file di configurazione, cosi' lo si puo' impostare anche
-    dal campo Parameters di X-Launcher senza toccare altro."""
+    dal campo Parameters di py-MameCommander.ini senza toccare altro."""
     args = sys.argv[1:]
     for i, a in enumerate(args):
         if a.lower() in ("-engine", "--engine") and i + 1 < len(args):
