@@ -554,23 +554,24 @@ limita a ridimensionare un'unica immagine grande:
 
 ## Compilazione automatica (GitHub Actions)
 
-Il workflow `.github/workflows/build.yml`:
+Il workflow `.github/workflows/release.yml` (lo stesso schema di
+[py-Launcher](https://github.com/UncleDan/py-Launcher)) crea una release
+GitHub con lancio manuale: tab "Actions" -> "Release" -> "Run workflow".
 
-- Si attiva su push su `main`, su tag `v*` (es. `v1.0`), oppure manualmente
-  da tab "Actions" -> "Run workflow".
+- Chiede la **versione** (es. `1.1`, `2.0b1`) e il **ramo** da compilare
+  (predefinito `master`). Ogni versione ha il suo ramo `<versione>-branch`
+  (`1.0-branch`, `1.1-branch`, ...), quindi si puo' creare anche la release
+  di una versione vecchia.
+- Controlla che la versione coincida con `APP_VERSION` in
+  `MameCommander.py` e che il tag `v<versione>` non esista gia'.
 - Compila su `windows-latest` (necessario per `windows-curses` e per
-  produrre un `.exe` nativo Windows).
-- Carica `MameCommander.exe` e `MameCommander-1.0.exe` come artefatto
-  scaricabile dalla pagina della run.
-- Se il push e' un tag `v*`, crea anche una GitHub Release allegando
-  l'eseguibile.
-
-Per pubblicare una release:
-
-```bash
-git tag v1.0
-git push origin v1.0
-```
+  produrre un `.exe` nativo Windows), con gli stessi parametri di
+  `build\build.cmd`.
+- Crea il tag `v<versione>` e la release "MameCommander v<versione>", con
+  il README come testo e allegato `MameCommander_<versione>.zip`
+  (`MameCommander.exe`, `LICENSE`, `README.md`,
+  `MameCommander.ini.example`). Le versioni `aN`, `bN` e `RCN` sono
+  pubblicate come pre-release.
 
 ## Distribuzione (eseguibile compilato)
 
@@ -730,7 +731,7 @@ Nel file `py-MameCommander.ini` basta togliere il commento alla riga
 | `build/make_icon.py` | Rigenera le due icone (serve solo per modificarle) |
 | `build/build.cmd` | Compila l'eseguibile unico su Windows |
 | `build/build.sh` | Compila l'eseguibile unico su Linux (di norma non serve) |
-| `.github/workflows/build.yml` | Compilazione automatica e release su GitHub |
+| `.github/workflows/release.yml` | Release su GitHub: compila l'eseguibile e lo allega (lancio manuale) |
 | `requirements.txt` | Dipendenze Windows (`windows-curses`, `pyinstaller`) |
 | `MameCommander.ini.example` | Configurazione facoltativa (scelta del motore, percorsi) |
 | `LICENSE` | Testo della licenza MIT |
