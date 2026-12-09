@@ -18,8 +18,8 @@
 ; cosi' la configurazione resta valida anche spostando tutto su un'altra
 ; unita' o su una chiavetta.
 ;
-; Nota: e' un file diverso da X-MameCommander.ini, che appartiene a
-; X-Launcher di winPenPack e non c'entra con questa configurazione.
+; Nota: e' un file diverso da py-MameCommander.ini, che appartiene al
+; launcher portatile (py-Launcher) e non c'entra con questa configurazione.
 ; ---------------------------------------------------------------------------
 
 [MameCommander]
@@ -31,7 +31,7 @@
 ;   mame       sempre mame.exe; F9 non lo cambia
 ;   retroarch  sempre RetroArch con il core MAME 2003-Plus; F9 non lo cambia
 ; Si puo' impostare anche da riga di comando con -engine, che prevale su
-; questo file (comodo nel campo Parameters di X-Launcher).
+; questo file (comodo nel campo Parameters di py-MameCommander.ini).
 ;engine = auto
 
 ; RetroArch: si puo' indicare l'eseguibile oppure la sua cartella.
@@ -44,11 +44,11 @@
 ;core = ..\RetroArch\cores\mame2003_plus_libretro.dll
 
 ; File DAT di MAME 2003-Plus, usato per conoscere i titoli dei giochi e
-; verificare l'integrita' dei romset. Si genera dal core: menu MAME (Tab)
-; -> "Generate XML DAT". Se omesso viene cercato nelle cartelle saves e
-; system di RetroArch (sotto mame2003-plus), nella cartella delle ROM e
-; accanto al programma.
-;dat = ..\RetroArch\saves\mame2003-plus\mame2003-plus.xml
+; verificare l'integrita' dei romset. Si genera dal core: Menu rapido ->
+; Opzioni del core -> Display MAME menu -> "Generate XML DAT".
+; Se omesso viene cercato per primo in saves\MAME 2003-Plus\mame2003-plus
+; di RetroArch (dove lo scrive il core), poi nelle altre posizioni.
+;dat = ..\RetroArch\saves\MAME 2003-Plus\mame2003-plus\mame2003-plus.xml
 
 ; Cartella delle ROM, se non e' la sottocartella "roms" del programma.
 ;roms = D:\Arcade\roms

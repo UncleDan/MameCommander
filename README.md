@@ -1,4 +1,4 @@
-# MameCommander 1.3
+# MameCommander 2.0b1
 
 Frontend testuale per MAME, in stile Norton Commander.
 
@@ -70,7 +70,7 @@ basta. Senza configurazione vengono cercati:
 |---|---|
 | `retroarch.exe` | accanto al programma, nella sottocartella `RetroArch`, in una cartella `RetroArch` allo stesso livello, nel `PATH` |
 | `mame2003_plus_libretro.dll` | nella sottocartella `cores` di RetroArch |
-| `mame2003-plus.xml` (il DAT) | cartelle `saves` e `system` di RetroArch (sotto `mame2003-plus`), cartella delle ROM, accanto al programma |
+| `mame2003-plus.xml` (il DAT) | per primo `saves\MAME 2003-Plus\mame2003-plus\` di RetroArch, poi le altre posizioni (vedi sotto) |
 
 Su Linux i nomi diventano `retroarch` e `mame2003_plus_libretro.so`, e si
 controlla anche `~/.config/retroarch`.
@@ -101,12 +101,36 @@ richiamare `mame.exe` una volta per ogni ROM. Gestisce correttamente i
 set *split* (le ROM condivise di un clone stanno nello zip del padre) e
 i giochi che dipendono da un BIOS, come quelli Neo-Geo.
 
-**Come ottenerlo.** Il core lo genera da se': nelle opzioni del core
-abilita il menu MAME, aprilo (di solito con Tab), scegli *Generate XML
-DAT*, poi disabilita di nuovo il menu. Il file viene scritto nella
-cartella dei salvataggi di RetroArch, sotto `mame2003-plus`. Esiste
-anche una copia nel repository del core su GitHub (cartella `metadata`),
-ma non sempre e' aggiornata: meglio quella generata dal core che usi.
+**Come ottenerlo.** Il core lo genera da se', con un gioco qualsiasi
+avviato: *Menu rapido* (F1) → *Opzioni del core* → *Display MAME menu*
+su *enabled*; torna al gioco e scegli *Generate XML DAT*; poi rimetti
+*Display MAME menu* su *disabled*. Esiste anche una copia nel repository
+del core su GitHub (cartella `metadata`), ma la piu' sicura e' quella
+generata dal core che usi davvero.
+
+**Dove finisce.** Con RetroArch portatile e le impostazioni predefinite
+il core lo scrive in:
+
+```
+RetroArch\saves\MAME 2003-Plus\mame2003-plus\mame2003-plus.xml
+```
+
+La cartella `MAME 2003-Plus` la crea RetroArch, che ordina i salvataggi
+per nome del core; `mame2003-plus` la crea il core stesso. E' il primo
+posto in cui MameCommander guarda. Se non lo trova li', prova
+nell'ordine:
+
+1. le cartelle dei salvataggi e di sistema impostate in `retroarch.cfg`,
+   se le hai cambiate;
+2. `saves\mame2003-plus\` (salvataggi non ordinati per core);
+3. accanto a `MameCommander.exe` e nella cartella delle ROM, se ce l'hai
+   copiato a mano;
+4. una ricerca nelle sottocartelle di `saves` e `system`, per le
+   disposizioni che non ho previsto.
+
+Se ne trova piu' d'uno con la ricerca dell'ultimo passo, usa il piu'
+recente. Per indicarlo esplicitamente c'e' sempre `dat=` in
+`MameCommander.ini`, che ha la precedenza su tutto.
 
 ### Se il DAT manca
 
@@ -150,7 +174,7 @@ RetroArch), il programma usa l'altro, se disponibile, senza errori.
 **Motore imposto.** Con `-engine mame` o `-engine retroarch` da riga di
 comando, oppure con `engine =` in `MameCommander.ini`, il motore e' fisso
 e F9 lo dice invece di aprire la scelta. Serve per esempio a preparare
-due avviatori X-Launcher distinti, uno per motore. Senza questi parametri
+due launcher py-MameCommander distinti, uno per motore. Senza questi parametri
 vale sempre la scelta fatta con F9.
 
 ### Limiti
@@ -588,17 +612,27 @@ autonomo.
   lista); **F6** ricostruisce l'intero database da zero. Anche questo
   file e' escluso dal repository tramite `.gitignore`.
 
-## Uso portable su Windows (winPenPack / X-Launcher)
+## Uso portable su Windows (py-PenPack / py-MameCommander)
 
-Nella cartella `X-MameCommander/` c'e' il file `X-MameCommander.ini`, gia'
-pronto per winPenPack X-Launcher 1.5.4: tutto (emulatore, ROM e cache)
-resta sulla chiavetta, senza toccare il PC ospite.
+Per l'uso portatile c'e' **py-MameCommander**, il launcher di
+[py-PenPack](https://sourceforge.net/projects/py-penpack/files/) costruito con
+[py-Launcher](https://github.com/UncleDan/py-Launcher): tutto (emulatore, ROM e
+cache) resta sulla chiavetta, senza toccare il PC ospite. Il pacchetto
+contiene il launcher e `MameCommander.exe`; MAME e le ROM vanno aggiunti a
+mano. Il progetto del launcher, con l'INI commentato, e' nel ramo
+`mamecommander` di [py-Software](https://github.com/UncleDan/py-Software).
+
+> **Nota:** la cartella `X-MameCommander/`, con l'INI per winPenPack
+> X-Launcher 1.5.4, e' stata rimossa da questo repository perche' superata
+> da py-MameCommander. py-MameCommander ne riprende la configurazione (stesse
+> opzioni, scelta del motore compresa) su py-Launcher, clone Python di
+> X-Launcher.
 
 Struttura attesa sul supporto rimovibile:
 
 ```
-X-MameCommander.exe          <- il launcher di X-Launcher, rinominato
-X-MameCommander.ini          <- il file di configurazione incluso
+py-MameCommander.exe         <- il launcher
+py-MameCommander.ini         <- il file di configurazione incluso
 Bin\
   MameCommander\
     MameCommander.exe        <- il frontend compilato
@@ -616,13 +650,13 @@ Il file `.ini` avvia direttamente `MameCommander.exe`, senza passare per
 `cmd.exe`. E' una scelta deliberata: l'eseguibile e' compilato come
 applicazione da console e apre gia' da se' la propria finestra, quindi la
 shell intermedia era un pezzo in piu' che poteva solo rompersi — e
-infatti si rompeva, perche' X-Launcher non espande le variabili
+infatti si rompeva, perche' il launcher non espande le variabili
 d'ambiente in `PathToExe` e un `%COMSPEC%` non veniva risolto.
 
 ### Se dice che l'eseguibile "non e' trovato"
 
 Il messaggio d'errore mostra sempre il percorso **completo** che
-X-Launcher ha provato: confrontalo con quello reale. Quasi sempre la
+il launcher ha provato: confrontalo con quello reale. Quasi sempre la
 differenza e' un segmento di troppo o mancante, dovuto a una sezione
 `[FileSystem]` che dichiara un annidamento diverso da quello effettivo.
 
@@ -633,20 +667,19 @@ reale:    ...\winPenPack\Bin\MameCommander\MameCommander.exe
 ```
 
 Il `.ini` incluso **non** dichiara `[FileSystem]` proprio per questo:
-X-Launcher risolve gia' da solo `$Bin$` sulla cartella `Bin` di
-winPenPack, e specificarlo a mano serviva solo a poter sbagliare il
-livello.
+il launcher risolve gia' da solo `$Bin$` sulla cartella `Bin` accanto a
+se', e specificarlo a mano serviva solo a poter sbagliare il livello.
 
 ### Se non si apre nulla e al rilancio dice "gia' in esecuzione"
 
-I due sintomi vanno insieme e indicano la stessa cosa: X-Launcher non e'
+I due sintomi vanno insieme e indicano la stessa cosa: il launcher non e'
 riuscito ad avviare il processo ma, con `RunWait=true`, e' rimasto in
 attesa di qualcosa che non partira' mai. Restando in memoria, blocca gli
 avvii successivi per via di `MultipleIstances=false`.
 
-Per rientrare: chiudi il processo `X-MameCommander.exe` dal Gestione
+Per rientrare: chiudi il processo `py-MameCommander.exe` dal Gestione
 attivita'. Per capire cosa e' andato storto, metti `WriteLog=true` nella
-sezione `[Options]`: X-Launcher scrivera' un log delle proprie
+sezione `[Options]`: il launcher scrivera' un log delle proprie
 operazioni.
 
 Il file `.ini` e' commentato in ogni sua parte e contiene gia' la riga
@@ -680,7 +713,7 @@ l'output di MAME — puo' avviare il frontend con:
 MameCommander.exe -newconsole
 ```
 
-Nel file `.ini` di X-Launcher basta togliere il commento alla riga
+Nel file `py-MameCommander.ini` basta togliere il commento alla riga
 `Parameters` e indicarlo li'.
 
 ## File del progetto
@@ -698,7 +731,6 @@ Nel file `.ini` di X-Launcher basta togliere il commento alla riga
 | `build/build.cmd` | Compila l'eseguibile unico su Windows |
 | `build/build.sh` | Compila l'eseguibile unico su Linux (di norma non serve) |
 | `.github/workflows/build.yml` | Compilazione automatica e release su GitHub |
-| `X-MameCommander/X-MameCommander.ini` | Configurazione winPenPack X-Launcher |
 | `requirements.txt` | Dipendenze Windows (`windows-curses`, `pyinstaller`) |
 | `MameCommander.ini.example` | Configurazione facoltativa (scelta del motore, percorsi) |
 | `LICENSE` | Testo della licenza MIT |
@@ -778,5 +810,5 @@ Il software e' fornito "cosi' com'e'", senza alcuna garanzia.
   non lo modifica: si limita a richiamarne l'eseguibile.
 - **Le ROM** non sono coperte in alcun modo: restano soggette al
   copyright dei rispettivi titolari.
-- **winPenPack / X-Launcher**, richiamato dal file `.ini` incluso, ha una
-  propria licenza indicata sul sito del progetto.
+- **py-MameCommander / py-Launcher**, il launcher portatile (non incluso
+  in questo repository), e' distribuito con licenza GNU GPL v2.
